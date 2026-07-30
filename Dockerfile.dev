@@ -1,0 +1,17 @@
+FROM golang:1.26-alpine
+
+WORKDIR /app
+
+# Устанавливаем системные зависимости и Air для горячей перезагрузки
+RUN apk add --no-cache git
+RUN go install github.com/air-verse/air@latest
+
+# Копируем файлы зависимостей отдельно для кэширования слоев
+COPY go.mod go.sum ./
+RUN go mod download
+
+# Открываем порт для API Gateway
+EXPOSE 8000
+
+# Запускаем приложение через Air
+CMD ["air"]
