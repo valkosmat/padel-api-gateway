@@ -2,6 +2,8 @@ FROM golang:1.26-alpine
 
 WORKDIR /app
 
+ENV GOFLAGS="-buildvcs=false"
+
 # Устанавливаем системные зависимости и Air для горячей перезагрузки
 RUN apk add --no-cache git
 RUN go install github.com/air-verse/air@latest

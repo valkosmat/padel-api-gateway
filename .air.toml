@@ -3,7 +3,7 @@ tmp_dir = "tmp"
 
 [build]
 # Команда для сборки проекта
-cmd = "go build -o ./tmp/main ."
+cmd = "go build -buildvcs=false -o ./tmp/main ."
 # Команда для запуска скомпилированного бинарника
 bin = "./tmp/main"
 # Задержка перед перезапуском после сохранения файла (мс)
