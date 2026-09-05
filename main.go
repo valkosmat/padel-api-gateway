@@ -94,6 +94,8 @@ func main() {
 		AllowOrigins: []string{
 			"http://localhost:5173",
 			"http://127.0.0.1:5173",
+			"http://localhost:5174",
+			"http://127.0.0.1:5174",
 			"http://localhost:3000",
 			"http://127.0.0.1:3000",
 			"http://localhost:8000",
@@ -131,6 +133,8 @@ func main() {
 		protected.GET("/users/me", proxyHandler)
 		protected.POST("/videos/presigned-url", proxyHandler)
 		protected.POST("/videos/:id/complete", proxyHandler)
+		protected.GET("/videos", proxyHandler)
+		protected.GET("/videos/:id/clips", proxyHandler)
 	}
 
 	fmt.Println("API Gateway запущен на порту 8000...")
