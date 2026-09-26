@@ -135,6 +135,10 @@ func main() {
 		protected.POST("/videos/:id/complete", proxyHandler)
 		protected.GET("/videos", proxyHandler)
 		protected.GET("/videos/:id/clips", proxyHandler)
+		protected.GET("/coach/profile", proxyHandler)
+		protected.PATCH("/coach/profile", proxyHandler)
+		protected.GET("/coaches", proxyHandler)
+		protected.GET("/coaches/:id", proxyHandler)
 	}
 
 	fmt.Println("API Gateway запущен на порту 8000...")
