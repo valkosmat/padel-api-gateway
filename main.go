@@ -139,6 +139,20 @@ func main() {
 		protected.PATCH("/coach/profile", proxyHandler)
 		protected.GET("/coaches", proxyHandler)
 		protected.GET("/coaches/:id", proxyHandler)
+		// Orders
+		protected.POST("/orders", proxyHandler)
+		protected.GET("/orders", proxyHandler)
+		protected.GET("/orders/:id", proxyHandler)
+		protected.GET("/coach/orders", proxyHandler)
+		// Coach Dashboard
+		protected.GET("/coach/orders/:id", proxyHandler)
+		protected.PATCH("/coach/orders/:id/status", proxyHandler)
+		protected.POST("/coach/orders/:id/analysis", proxyHandler)
+		// Notifications
+		protected.GET("/notifications", proxyHandler)
+		protected.GET("/notifications/unread-count", proxyHandler)
+		protected.POST("/notifications/read", proxyHandler)
+		protected.POST("/notifications/read-all", proxyHandler)
 	}
 
 	fmt.Println("API Gateway запущен на порту 8000...")
