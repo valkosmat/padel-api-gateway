@@ -125,6 +125,7 @@ func main() {
 	// Публичные маршруты (без авторизации)
 	r.POST("/api/v1/register", proxyHandler)
 	r.POST("/api/v1/login", proxyHandler)
+	r.POST("/api/v1/webhooks/yookassa-test", proxyHandler)
 
 	// Защищенные маршруты
 	protected := r.Group("/api/v1")
@@ -143,6 +144,7 @@ func main() {
 		protected.POST("/orders", proxyHandler)
 		protected.GET("/orders", proxyHandler)
 		protected.GET("/orders/:id", proxyHandler)
+		protected.GET("/orders/:id/analysis", proxyHandler)
 		protected.GET("/coach/orders", proxyHandler)
 		// Coach Dashboard
 		protected.GET("/coach/orders/:id", proxyHandler)
