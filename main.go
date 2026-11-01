@@ -126,6 +126,13 @@ func main() {
 	r.POST("/api/v1/register", proxyHandler)
 	r.POST("/api/v1/login", proxyHandler)
 	r.POST("/api/v1/webhooks/yookassa-test", proxyHandler)
+	r.POST("/api/v1/coach-applications", proxyHandler)
+	r.GET("/api/v1/coach-applications/:token", proxyHandler)
+	r.POST("/api/v1/coach-applications/:token/withdraw", proxyHandler)
+	r.POST("/api/v1/coach-applications/:token/reapply", proxyHandler)
+	r.POST("/api/v1/coach-applications/:token/documents/presign", proxyHandler)
+	r.POST("/api/v1/coach-applications/:token/documents/confirm", proxyHandler)
+	r.POST("/api/v1/coach-invites/accept", proxyHandler)
 
 	// Защищенные маршруты
 	protected := r.Group("/api/v1")
@@ -145,16 +152,32 @@ func main() {
 		protected.GET("/orders", proxyHandler)
 		protected.GET("/orders/:id", proxyHandler)
 		protected.GET("/orders/:id/analysis", proxyHandler)
+		protected.GET("/orders/:id/clips/:clipId/comments", proxyHandler)
 		protected.GET("/coach/orders", proxyHandler)
 		// Coach Dashboard
 		protected.GET("/coach/orders/:id", proxyHandler)
 		protected.PATCH("/coach/orders/:id/status", proxyHandler)
 		protected.POST("/coach/orders/:id/analysis", proxyHandler)
+		protected.POST("/coach/orders/:id/clips/:clipId/comments", proxyHandler)
+		protected.GET("/coach/orders/:id/clips/:clipId/comments", proxyHandler)
+		protected.PUT("/coach/orders/:id/clips/:clipId/comments/:commentId", proxyHandler)
+		protected.DELETE("/coach/orders/:id/clips/:clipId/comments/:commentId", proxyHandler)
 		// Notifications
 		protected.GET("/notifications", proxyHandler)
 		protected.GET("/notifications/unread-count", proxyHandler)
 		protected.POST("/notifications/read", proxyHandler)
 		protected.POST("/notifications/read-all", proxyHandler)
+		// Coach onboarding admin
+		protected.GET("/admin/coach-applications", proxyHandler)
+		protected.GET("/admin/coach-applications/:id", proxyHandler)
+		protected.PATCH("/admin/coach-applications/:id", proxyHandler)
+		protected.POST("/admin/coach-applications/:id/approve", proxyHandler)
+		protected.POST("/admin/coach-applications/:id/reject", proxyHandler)
+		protected.POST("/admin/coach-applications/:id/invite/resend", proxyHandler)
+		protected.POST("/admin/coach-applications/:id/invite/revoke", proxyHandler)
+		protected.GET("/admin/coach-applications/:id/documents/:docId/url", proxyHandler)
+		protected.GET("/admin/coaches", proxyHandler)
+		protected.PATCH("/admin/coaches/:id/status", proxyHandler)
 	}
 
 	fmt.Println("API Gateway запущен на порту 8000...")
