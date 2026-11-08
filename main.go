@@ -1,13 +1,16 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/gin-contrib/cors"
@@ -90,16 +93,42 @@ func AuthMiddleware() gin.HandlerFunc {
 func main() {
 	r := gin.Default()
 
+	targetURL, err := url.Parse(getEnv("CORE_API_URL", "http://core-api:8080"))
+	if err != nil {
+		log.Fatalf("Невалидный URL целевого сервиса: %v", err)
+	}
+
+	readinessClient := &http.Client{Timeout: 2 * time.Second}
+	r.GET("/health", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"status": "ok"})
+	})
+	r.GET("/health/live", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"status": "ok"})
+	})
+	r.GET("/health/ready", func(c *gin.Context) {
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
+		defer cancel()
+
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(targetURL.String(), "/")+"/health/ready", nil)
+		if err != nil {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"status": "not ready"})
+			return
+		}
+		resp, err := readinessClient.Do(req)
+		if err != nil {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"status": "not ready", "error": "core unavailable"})
+			return
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"status": "not ready", "error": "core not ready"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"status": "ready"})
+	})
+
 	r.Use(cors.New(cors.Config{
-		AllowOrigins: []string{
-			"http://localhost:5173",
-			"http://127.0.0.1:5173",
-			"http://localhost:5174",
-			"http://127.0.0.1:5174",
-			"http://localhost:3000",
-			"http://127.0.0.1:3000",
-			"http://localhost:8000",
-		},
+		AllowOrigins:     parseOrigins(getEnv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,http://localhost:3000,http://127.0.0.1:3000,http://localhost:8000")),
 		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"},
 		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization", "X-User-ID", "Accept"},
 		ExposeHeaders:    []string{"Content-Length"},
@@ -111,10 +140,6 @@ func main() {
 		c.AbortWithStatus(http.StatusNoContent)
 	})
 
-	targetURL, err := url.Parse("http://core-api:8080")
-	if err != nil {
-		log.Fatalf("Невалидный URL целевого сервиса: %v", err)
-	}
 	proxy := httputil.NewSingleHostReverseProxy(targetURL)
 
 	proxyHandler := func(c *gin.Context) {
@@ -180,6 +205,46 @@ func main() {
 		protected.PATCH("/admin/coaches/:id/status", proxyHandler)
 	}
 
-	fmt.Println("API Gateway запущен на порту 8000...")
-	log.Fatal(r.Run(":8000"))
+	addr := getEnv("GATEWAY_ADDR", ":8000")
+	srv := &http.Server{
+		Addr:              addr,
+		Handler:           r,
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+
+	go func() {
+		fmt.Printf("API Gateway запущен на %s...\n", addr)
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("failed to run gateway: %v", err)
+		}
+	}()
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+
+	log.Println("Shutting down API Gateway...")
+	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer shutdownCancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		log.Printf("gateway shutdown error: %v", err)
+	}
+}
+
+func getEnv(key, fallback string) string {
+	if value, exists := os.LookupEnv(key); exists && value != "" {
+		return value
+	}
+	return fallback
+}
+
+func parseOrigins(raw string) []string {
+	parts := strings.Split(raw, ",")
+	origins := make([]string, 0, len(parts))
+	for _, part := range parts {
+		if origin := strings.TrimSpace(part); origin != "" {
+			origins = append(origins, origin)
+		}
+	}
+	return origins
 }

@@ -1,0 +1,9 @@
+.git
+.gitignore
+.env
+.idea
+.vscode
+tmp
+*.out
+coverage.*
+padel-api-gateway
